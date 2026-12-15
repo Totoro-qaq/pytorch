@@ -1,0 +1,34 @@
+name: Arm64 SDPA wheel probe
+on:
+  push:
+    branches: [bench/arm64-sdpa-wheel-209674]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.repository == 'Totoro-qaq/pytorch' && github.event.created
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install CPU binaries
+        run: |
+          test "$(uname -m)" = aarch64
+          python -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-cache-dir \
+            --index-url https://pypi.org/simple \
+            'https://download-r2.pytorch.org/whl/cpu/torch-2.14.0%2Bcpu-cp312-cp312-manylinux_2_28_aarch64.whl#sha256=da8140c3d4a41500d29710e35bf8e66a4295ec31026487c69f54a3f583310f8d' \
+            numpy
+      - name: Compare default dispatch with forced Neoverse N1
+        run: .venv/bin/python probe.py
